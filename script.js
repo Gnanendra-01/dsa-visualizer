@@ -209,10 +209,15 @@ space complexity: O(log n)`
             await sortFunction.call(this, [...this.array]);
         }
 
-        this.isRunning = false;
-        this.markAllSorted();
-        this.resetButtons();
-        this.sortStatus.textContent = 'Complete!';
+        // Only mark as complete if sorting wasn't interrupted by reset
+        if (this.isRunning) {
+            this.isRunning = false;
+            this.markAllSorted();
+            this.resetButtons();
+            this.sortStatus.textContent = 'Complete!';
+        } else {
+            this.resetButtons();
+        }
     }
 
     pauseSorting() {
@@ -230,6 +235,8 @@ space complexity: O(log n)`
     }
 
     resetSorting() {
+        this.isRunning = false;
+        this.isPaused = false;
         this.generateArray();
     }
 
@@ -469,15 +476,21 @@ class GraphVisualizer {
         if (this.edges && this.edges.length > 0) {
             this.edges.forEach(edge => {
                 if (edge && edge.from && edge.to) {
-                    this.ctx.strokeStyle = '#00d4ff';
-                    this.ctx.lineWidth = 2;
+                    // Create gradient for edge
+                    const gradient = this.ctx.createLinearGradient(edge.from.x, edge.from.y, edge.to.x, edge.to.y);
+                    gradient.addColorStop(0, 'rgba(0, 212, 255, 0.8)');
+                    gradient.addColorStop(1, 'rgba(0, 168, 255, 0.5)');
+                    
+                    this.ctx.strokeStyle = gradient;
+                    this.ctx.lineWidth = 3;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
                     this.ctx.beginPath();
                     this.ctx.moveTo(edge.from.x, edge.from.y);
                     this.ctx.lineTo(edge.to.x, edge.to.y);
                     this.ctx.stroke();
 
-                    // Draw arrow
-                    this.drawArrow(edge.from.x, edge.from.y, edge.to.x, edge.to.y);
+                    // Arrow marks removed for cleaner look
                 }
             });
         }
@@ -487,31 +500,45 @@ class GraphVisualizer {
             let color = node.color;
             if (this.selectedNode === node) color = '#ff006e';
             
+            // Draw node shadow for depth
+            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            this.ctx.beginPath();
+            this.ctx.arc(node.x + 3, node.y + 3, this.nodeRadius + 2, 0, Math.PI * 2);
+            this.ctx.fill();
+            
+            // Draw main node circle
             this.ctx.fillStyle = color;
             this.ctx.beginPath();
             this.ctx.arc(node.x, node.y, this.nodeRadius, 0, Math.PI * 2);
             this.ctx.fill();
+            
+            // Add outer glow ring
+            this.ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+            this.ctx.lineWidth = 2;
+            this.ctx.beginPath();
+            this.ctx.arc(node.x, node.y, this.nodeRadius + 6, 0, Math.PI * 2);
+            this.ctx.stroke();
 
             // Add selection border
             if (this.selectedNode === node) {
                 this.ctx.strokeStyle = '#ff006e';
-                this.ctx.lineWidth = 3;
+                this.ctx.lineWidth = 4;
                 this.ctx.beginPath();
-                this.ctx.arc(node.x, node.y, this.nodeRadius + 8, 0, Math.PI * 2);
+                this.ctx.arc(node.x, node.y, this.nodeRadius + 10, 0, Math.PI * 2);
                 this.ctx.stroke();
             }
 
             if (node.visited) {
                 this.ctx.strokeStyle = '#00ff41';
-                this.ctx.lineWidth = 3;
+                this.ctx.lineWidth = 4;
                 this.ctx.beginPath();
-                this.ctx.arc(node.x, node.y, this.nodeRadius + 5, 0, Math.PI * 2);
+                this.ctx.arc(node.x, node.y, this.nodeRadius + 8, 0, Math.PI * 2);
                 this.ctx.stroke();
             }
 
             // Draw node ID
             this.ctx.fillStyle = '#0a0e27';
-            this.ctx.font = 'bold 16px Arial';
+            this.ctx.font = 'bold 18px Arial';
             this.ctx.textAlign = 'center';
             this.ctx.textBaseline = 'middle';
             this.ctx.fillText(node.id, node.x, node.y);

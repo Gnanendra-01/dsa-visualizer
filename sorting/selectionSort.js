@@ -11,9 +11,11 @@ async function selectionSort(array) {
     const n = array.length;
 
     for (let i = 0; i < n - 1; i++) {
+        if (!sortingVisualizer.isRunning) break;
         let minIndex = i;
 
         for (let j = i + 1; j < n; j++) {
+            if (!sortingVisualizer.isRunning) break;
             await sortingVisualizer.waitIfPaused();
 
             // Highlight current comparison

@@ -11,9 +11,11 @@ async function bubbleSort(array) {
     const n = array.length;
 
     for (let i = 0; i < n - 1; i++) {
+        if (!sortingVisualizer.isRunning) break;
         let swapped = false;
 
         for (let j = 0; j < n - i - 1; j++) {
+            if (!sortingVisualizer.isRunning) break;
             await sortingVisualizer.waitIfPaused();
 
             // Highlight current comparison

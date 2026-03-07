@@ -9,10 +9,12 @@
 
 async function insertionSort(array) {
     for (let i = 1; i < array.length; i++) {
+        if (!sortingVisualizer.isRunning) break;
         const key = array[i];
         let j = i - 1;
 
         while (j >= 0) {
+            if (!sortingVisualizer.isRunning) break;
             await sortingVisualizer.waitIfPaused();
 
             // Highlight current comparison

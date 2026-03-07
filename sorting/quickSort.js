@@ -8,6 +8,7 @@
  */
 
 async function quickSort(array, low = 0, high = array.length - 1) {
+    if (!sortingVisualizer.isRunning) return;
     if (low < high) {
         const pi = await partition(array, low, high);
 
@@ -33,6 +34,7 @@ async function partition(array, low, high) {
     let i = low - 1;
 
     for (let j = low; j < high; j++) {
+        if (!sortingVisualizer.isRunning) break;
         await sortingVisualizer.waitIfPaused();
 
         // Highlight current comparison
