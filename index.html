@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Visualizer - Interactive Algorithm Visualizations</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <span class="logo-icon">🎨</span>
+                DSA Visualizer
+            </div>
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="sorting">Sorting</button>
+                <button class="nav-tab" data-tab="graph">Graph</button>
+                <button class="nav-tab" data-tab="tree">Tree</button>
+            </div>
+            <div class="nav-info">
+                <span class="version">v1.0</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- SORTING VISUALIZER -->
+        <section id="sorting" class="visualizer-section active">
+            <div class="section-header">
+                <h2>Sorting Algorithm Visualizer</h2>
+                <p>Watch algorithms sort arrays in real-time with interactive controls</p>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label for="algorithm-select">Algorithm:</label>
+                    <select id="algorithm-select">
+                        <option value="bubble">Bubble Sort</option>
+                        <option value="selection">Selection Sort</option>
+                        <option value="insertion">Insertion Sort</option>
+                        <option value="quick">Quick Sort</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="array-size-slider">Array Size: <span id="array-size-value">50</span></label>
+                    <input type="range" id="array-size-slider" min="10" max="200" value="50">
+                </div>
+
+                <div class="control-group">
+                    <label for="speed-slider">Speed: <span id="speed-value">50</span>%</label>
+                    <input type="range" id="speed-slider" min="1" max="100" value="50">
+                </div>
+
+                <div class="button-group">
+                    <button id="generate-btn" class="btn btn-primary">Generate Array</button>
+                    <button id="start-btn" class="btn btn-success">Start</button>
+                    <button id="pause-btn" class="btn btn-warning" disabled>Pause</button>
+                    <button id="resume-btn" class="btn btn-info" disabled>Resume</button>
+                    <button id="reset-btn" class="btn btn-danger">Reset</button>
+                </div>
+            </div>
+
+            <div class="sorting-info">
+                <div class="info-box">
+                    <span class="info-label">Comparisons:</span>
+                    <span class="info-value" id="comparison-count">0</span>
+                </div>
+                <div class="info-box">
+                    <span class="info-label">Swaps:</span>
+                    <span class="info-value" id="swap-count">0</span>
+                </div>
+                <div class="info-box">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value" id="sort-status">Ready</span>
+                </div>
+            </div>
+
+            <div class="sorting-container">
+                <div id="bars-container" class="bars-container"></div>
+            </div>
+
+            <div class="algorithm-info">
+                <div class="pseudo-code-box">
+                    <h3>Algorithm Info</h3>
+                    <div id="algo-pseudocode" class="pseudo-code"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GRAPH VISUALIZER -->
+        <section id="graph" class="visualizer-section">
+            <div class="section-header">
+                <h2>Graph Traversal Visualizer</h2>
+                <p>Explore graph structures with BFS and DFS algorithms</p>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label for="graph-algorithm-select">Algorithm:</label>
+                    <select id="graph-algorithm-select">
+                        <option value="bfs">Breadth First Search (BFS)</option>
+                        <option value="dfs">Depth First Search (DFS)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="graph-speed-slider">Animation Speed: <span id="graph-speed-value">50</span>%</label>
+                    <input type="range" id="graph-speed-slider" min="1" max="100" value="50">
+                </div>
+
+                <div class="button-group">
+                    <button id="add-node-btn" class="btn btn-primary">Add Node</button>
+                    <button id="start-traversal-btn" class="btn btn-success">Start Traversal</button>
+                    <button id="clear-graph-btn" class="btn btn-danger">Clear Graph</button>
+                </div>
+
+                <div class="graph-instructions">
+                    <p><strong>Instructions:</strong><br>
+                    ✓ Click "Add Node", then click canvas multiple times to place nodes<br>
+                    ✓ To create edges: Click a node (turns pink), then click another node to connect them<br>
+                    ✓ Click a selected node again to deselect, or click empty space<br>
+                    ✓ Watch the Status box for feedback on node selection<br>
+                    ✓ Select algorithm (BFS/DFS) and click "Start Traversal"</p>
+                </div>
+            </div>
+
+            <div class="graph-info">
+                <div class="info-box">
+                    <span class="info-label">Nodes:</span>
+                    <span class="info-value" id="node-count">0</span>
+                </div>
+                <div class="info-box">
+                    <span class="info-label">Edges:</span>
+                    <span class="info-value" id="edge-count">0</span>
+                </div>
+                <div class="info-box">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value" id="graph-status">Ready</span>
+                </div>
+            </div>
+
+            <canvas id="graph-canvas" class="graph-canvas"></canvas>
+        </section>
+
+        <!-- TREE VISUALIZER -->
+        <section id="tree" class="visualizer-section">
+            <div class="section-header">
+                <h2>Binary Tree Traversal Visualizer</h2>
+                <p>Visualize different traversal methods for binary trees</p>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label for="tree-algorithm-select">Traversal Method:</label>
+                    <select id="tree-algorithm-select">
+                        <option value="inorder">Inorder (Left-Root-Right)</option>
+                        <option value="preorder">Preorder (Root-Left-Right)</option>
+                        <option value="postorder">Postorder (Left-Right-Root)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="tree-speed-slider">Animation Speed: <span id="tree-speed-value">50</span>%</label>
+                    <input type="range" id="tree-speed-slider" min="1" max="100" value="50">
+                </div>
+
+                <div class="button-group">
+                    <button id="generate-tree-btn" class="btn btn-primary">Generate Tree</button>
+                    <button id="start-traversal-tree-btn" class="btn btn-success">Start Traversal</button>
+                    <button id="reset-tree-btn" class="btn btn-danger">Reset</button>
+                </div>
+            </div>
+
+            <div class="tree-info">
+                <div class="info-box">
+                    <span class="info-label">Nodes Visited:</span>
+                    <span class="info-value" id="tree-visited">0</span>
+                </div>
+                <div class="info-box">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value" id="tree-status">Ready</span>
+                </div>
+            </div>
+
+            <div class="traversal-order">
+                <h3>Traversal Order:</h3>
+                <div id="traversal-sequence" class="sequence-display">--</div>
+            </div>
+
+            <canvas id="tree-canvas" class="tree-canvas"></canvas>
+            <div class="algorithm-info tree-info-box">
+                <h3>Algorithm Explanation</h3>
+                <div id="tree-algo-description" class="algo-description"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script src="sorting/bubbleSort.js"></script>
+    <script src="sorting/selectionSort.js"></script>
+    <script src="sorting/insertionSort.js"></script>
+    <script src="sorting/quickSort.js"></script>
+    <script src="graph/bfs.js"></script>
+    <script src="graph/dfs.js"></script>
+    <script src="tree/traversal.js"></script>
+</body>
+</html>
