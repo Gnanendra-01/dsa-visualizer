@@ -25,6 +25,42 @@ function getDelay(speedValue) {
 }
 
 // ============================================
+// THEME MANAGEMENT
+// ============================================
+
+const themeToggleBtn = document.getElementById('theme-toggle');
+const htmlElement = document.documentElement;
+
+// Initialize theme on page load (default to light mode)
+function initializeTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    applyTheme(savedTheme);
+}
+
+function applyTheme(theme) {
+    if (theme === 'dark') {
+        document.body.classList.remove('light-mode');
+        themeToggleBtn.textContent = '🌙';
+        localStorage.setItem('theme', 'dark');
+    } else {
+        document.body.classList.add('light-mode');
+        themeToggleBtn.textContent = '☀️';
+        localStorage.setItem('theme', 'light');
+    }
+}
+
+function toggleTheme() {
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    applyTheme(newTheme);
+}
+
+themeToggleBtn.addEventListener('click', toggleTheme);
+
+// Initialize theme when page loads
+initializeTheme();
+
+// ============================================
 // NAVIGATION
 // ============================================
 
