@@ -17,6 +17,7 @@ async function dfsTraversal(startNode) {
         
         visited.add(node);
         node.visited = true;
+        this.recordVisit(node);
 
         // Animate visiting the node
         this.draw();

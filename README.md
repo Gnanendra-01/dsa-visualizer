@@ -192,25 +192,18 @@ dsa-visualizer/
 5. **Adjust Speed**: Use speed slider for animation pace
 6. **Reset**: Click "Reset" to clear traversal
 
-## 🎨 UI Features
+## UI Features
 
-### Color Scheme
-- **Primary Background**: Deep navy (#0a0e27)
-- **Secondary Background**: Dark blue (#1a1f3a)
-- **Accent Colors**:
-  - Cyan: #00d4ff (primary accent)
-  - Pink: #ff006e (secondary)
-  - Green: #00ff41 (success, completed)
-  - Yellow: #ffd500 (warning, comparisons)
-  - Red: #ff4757 (danger)
-  - Blue: #00a8ff (info)
+### Colour and typography
+- Calm dark surfaces (`#0d1117` page, `#161b22` panels) and an off-white light theme, with subtle borders.
+- Emerald is the primary accent. Amber marks comparisons/current nodes, coral marks swaps, emerald marks visited or sorted items, and violet marks selection.
+- Space Grotesk headings and navigation, DM Sans interface text, and JetBrains Mono pseudocode, values, and statistics.
+- Theme follows the operating system on first visit and remembers a manual choice in local storage.
 
-### Visual Effects
-- Smooth button hover animations
-- Glow effects on interactive elements
-- Gradient text for headers
-- Color transitions for algorithm states
-- Responsive layout for all screen sizes
+### Visualization and responsive layout
+- Compact toolbar controls, live statistics, keyboard-visible focus rings, and reduced-motion support.
+- Sorting state legend, graph and tree state legends, and interactive high-DPI canvas drawings.
+- Responsive layout for desktop and mobile screens. Screenshots should show the Sorting, Graph, and Tree tabs in both dark and light themes, including a narrow mobile viewport.
 
 ## 🔧 Technical Details
 
@@ -370,6 +363,6 @@ This project was created as an educational tool to help students understand fund
 
 For questions or feedback, feel free to reach out. Don't forget to star this repository if you found it helpful!
 
-**Last Updated**: March 2026
+**Last Updated**: December 2026
 **Version**: 1.0
 **Status**: Actively Maintained ✅

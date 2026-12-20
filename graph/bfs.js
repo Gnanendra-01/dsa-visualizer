@@ -14,6 +14,7 @@ async function bfsTraversal(startNode) {
     const visited = new Set();
     visited.add(startNode);
     startNode.visited = true;
+    this.recordVisit(startNode);
 
     while (queue.length > 0) {
         const node = queue.shift();
@@ -40,6 +41,7 @@ async function bfsTraversal(startNode) {
                 visited.add(neighbor);
                 neighbor.visited = true;
                 queue.push(neighbor);
+                this.recordVisit(neighbor);
                 this.draw();
                 await sleep(getDelay(parseInt(this.speedSlider.value)) * 0.5);
             }

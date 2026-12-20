@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DSA Visualizer - Main Application Script
  * Handles tab navigation, initialization, and coordination between visualizers
  */
@@ -30,27 +30,32 @@ function getDelay(speedValue) {
 
 const themeToggleBtn = document.getElementById('theme-toggle');
 const htmlElement = document.documentElement;
+let sortingVisualizer;
+let graphVisualizer;
+let treeVisualizer;
 
 // Initialize theme on page load (default to light mode)
 function initializeTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'light';
+    const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     applyTheme(savedTheme);
 }
 
 function applyTheme(theme) {
     if (theme === 'dark') {
         document.body.classList.remove('light-mode');
-        themeToggleBtn.textContent = '🌙';
+        themeToggleBtn.setAttribute('aria-label', 'Switch to light theme');
         localStorage.setItem('theme', 'dark');
     } else {
         document.body.classList.add('light-mode');
-        themeToggleBtn.textContent = '☀️';
+        themeToggleBtn.setAttribute('aria-label', 'Switch to dark theme');
         localStorage.setItem('theme', 'light');
     }
+    if (typeof graphVisualizer !== 'undefined') graphVisualizer.draw();
+    if (typeof treeVisualizer !== 'undefined') treeVisualizer.draw();
 }
 
 function toggleTheme() {
-    const currentTheme = localStorage.getItem('theme') || 'light';
+    const currentTheme = localStorage.getItem('theme') || (document.body.classList.contains('light-mode') ? 'light' : 'dark');
     const newTheme = currentTheme === 'light' ? 'dark' : 'light';
     applyTheme(newTheme);
 }
@@ -72,6 +77,7 @@ navTabs.forEach(tab => {
         // Update active tab
         navTabs.forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
+        navTabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
 
         // Update active section
         const sectionId = tab.dataset.tab;
@@ -82,6 +88,8 @@ navTabs.forEach(tab => {
                 section.classList.remove('active');
             }
         });
+        if (sectionId === 'graph' && graphVisualizer) graphVisualizer.resizeCanvas();
+        if (sectionId === 'tree' && treeVisualizer) treeVisualizer.resizeCanvas();
     });
 });
 
@@ -168,6 +176,8 @@ class SortingVisualizer {
             const valueSpan = document.createElement('span');
             valueSpan.className = 'bar-value';
             valueSpan.textContent = Math.round(value);
+            bar.title = `Value: ${Math.round(value)}`;
+            valueSpan.hidden = this.array.length > 40;
 
             bar.appendChild(valueSpan);
             this.barsContainer.appendChild(bar);
@@ -226,6 +236,14 @@ space complexity: O(log n)`
         };
 
         this.algoInfo.textContent = pseudocodes[this.algorithm];
+        const complexity = {
+            bubble: ['O(n²)', 'O(1)'],
+            selection: ['O(n²)', 'O(1)'],
+            insertion: ['O(n²)', 'O(1)'],
+            quick: ['O(n log n) average · O(n²) worst', 'O(log n)']
+        }[this.algorithm];
+        document.getElementById('time-complexity').textContent = `Time ${complexity[0]}`;
+        document.getElementById('space-complexity').textContent = `Space ${complexity[1]}`;
     }
 
     async startSorting() {
@@ -302,8 +320,8 @@ space complexity: O(log n)`
     updateBar(index, state) {
         const bars = document.querySelectorAll('.bar');
         bars[index].className = 'bar';
-        if (state === 'active') bars[index].classList.add('active');
-        else if (state === 'compared') bars[index].classList.add('compared');
+        if (state === 'active') bars[index].classList.add('swapping');
+        else if (state === 'compared') bars[index].classList.add('comparing');
         else if (state === 'sorted') bars[index].classList.add('sorted');
     }
 
@@ -335,6 +353,8 @@ class GraphVisualizer {
         this.nodeCount = document.getElementById('node-count');
         this.edgeCount = document.getElementById('edge-count');
         this.graphStatus = document.getElementById('graph-status');
+        this.traversalOrderDisplay = document.getElementById('graph-traversal-order');
+        this.traversalOrder = [];
         this.speedValue = document.getElementById('graph-speed-value');
 
         this.nodeRadius = 30;
@@ -353,13 +373,16 @@ class GraphVisualizer {
             this.speedValue.textContent = e.target.value;
         });
         window.addEventListener('resize', () => this.resizeCanvas());
+        document.fonts.ready.then(() => this.draw());
     }
 
     resizeCanvas() {
-        const rect = this.canvas.parentElement.getBoundingClientRect();
-        // Use parent dimensions or fallback to canvas style dimensions
-        this.canvas.width = rect.width > 0 ? rect.width : 800;
-        this.canvas.height = rect.height > 0 ? rect.height : 600;
+        const rect = this.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.draw();
     }
 
@@ -374,12 +397,10 @@ class GraphVisualizer {
     canvasClick(e) {
         const rect = this.canvas.getBoundingClientRect();
         // Account for canvas CSS size vs actual resolution
-        const scaleX = this.canvas.width / rect.width;
-        const scaleY = this.canvas.height / rect.height;
-        const x = (e.clientX - rect.left) * scaleX;
-        const y = (e.clientY - rect.top) * scaleY;
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
 
-        console.log(`Canvas click at (${x.toFixed(2)}, ${y.toFixed(2)}), Scale: (${scaleX.toFixed(2)}, ${scaleY.toFixed(2)})`);
+        console.log(`Canvas click at (${x.toFixed(2)}, ${y.toFixed(2)})`);
 
         if (this.isAddingMode) {
             this.addNode(x, y);
@@ -419,22 +440,22 @@ class GraphVisualizer {
     canvasMouseMove(e) {
         const rect = this.canvas.getBoundingClientRect();
         // Account for canvas CSS size vs actual resolution (same scaling as canvasClick)
-        const scaleX = this.canvas.width / rect.width;
-        const scaleY = this.canvas.height / rect.height;
-        const x = (e.clientX - rect.left) * scaleX;
-        const y = (e.clientY - rect.top) * scaleY;
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
 
         this.draw();
 
         if (this.isAddingMode) {
             // Show preview circle for node placement
-            this.ctx.fillStyle = 'rgba(0, 212, 255, 0.3)';
+            this.ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+            this.ctx.globalAlpha = 0.25;
             this.ctx.beginPath();
             this.ctx.arc(x, y, this.nodeRadius, 0, Math.PI * 2);
             this.ctx.fill();
+            this.ctx.globalAlpha = 1;
         } else if (this.selectedNode) {
             // Show preview line from selected node to mouse when edge-adding mode
-            this.ctx.strokeStyle = 'rgba(0, 212, 255, 0.5)';
+            this.ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim();
             this.ctx.lineWidth = 2;
             this.ctx.setLineDash([5, 5]);
             this.ctx.beginPath();
@@ -446,10 +467,19 @@ class GraphVisualizer {
             // Show circle at cursor to preview node detection
             const hoveredNode = this.getNodeAt(x, y);
             if (hoveredNode && hoveredNode !== this.selectedNode) {
-                this.ctx.strokeStyle = '#ff006e';
+                this.ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--selected').trim();
                 this.ctx.lineWidth = 3;
                 this.ctx.beginPath();
                 this.ctx.arc(hoveredNode.x, hoveredNode.y, this.nodeRadius + 12, 0, Math.PI * 2);
+                this.ctx.stroke();
+            }
+        } else {
+            const hoveredNode = this.getNodeAt(x, y);
+            if (hoveredNode) {
+                this.ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--compare').trim();
+                this.ctx.lineWidth = 2.5;
+                this.ctx.beginPath();
+                this.ctx.arc(hoveredNode.x, hoveredNode.y, this.nodeRadius + 7, 0, Math.PI * 2);
                 this.ctx.stroke();
             }
         }
@@ -461,7 +491,7 @@ class GraphVisualizer {
             x,
             y,
             visited: false,
-            color: '#00d4ff'
+            color: getComputedStyle(document.body).getPropertyValue('--accent').trim()
         };
         this.nodes.push(newNode);
         this.updateStats();
@@ -504,21 +534,34 @@ class GraphVisualizer {
         this.edgeCount.textContent = this.edges.length;
     }
 
+    recordVisit(node) {
+        this.traversalOrder.push(node.id);
+        this.traversalOrderDisplay.textContent = this.traversalOrder.join(' → ');
+    }
+
     draw() {
-        this.ctx.fillStyle = '#1a1f3a';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
+        const css = getComputedStyle(document.body);
+        const width = this.canvas.clientWidth;
+        const height = this.canvas.clientHeight;
+        this.ctx.fillStyle = css.getPropertyValue('--panel').trim();
+        this.ctx.fillRect(0, 0, width, height);
+
+        if (!this.nodes.length) {
+            this.ctx.fillStyle = css.getPropertyValue('--muted').trim();
+            this.ctx.font = '400 14px "DM Sans", sans-serif';
+            this.ctx.textAlign = 'center';
+            this.ctx.textBaseline = 'middle';
+            this.ctx.fillText("Click 'Add node', then click here to place nodes", width / 2, height / 2);
+        }
 
         // Draw edges first (so they appear behind nodes)
         if (this.edges && this.edges.length > 0) {
             this.edges.forEach(edge => {
                 if (edge && edge.from && edge.to) {
                     // Create gradient for edge
-                    const gradient = this.ctx.createLinearGradient(edge.from.x, edge.from.y, edge.to.x, edge.to.y);
-                    gradient.addColorStop(0, 'rgba(0, 212, 255, 0.8)');
-                    gradient.addColorStop(1, 'rgba(0, 168, 255, 0.5)');
-                    
-                    this.ctx.strokeStyle = gradient;
-                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeStyle = css.getPropertyValue('--border').trim();
+                    this.ctx.lineWidth = 1.5;
                     this.ctx.lineCap = 'round';
                     this.ctx.lineJoin = 'round';
                     this.ctx.beginPath();
@@ -526,22 +569,17 @@ class GraphVisualizer {
                     this.ctx.lineTo(edge.to.x, edge.to.y);
                     this.ctx.stroke();
 
-                    // Arrow marks removed for cleaner look
                 }
             });
         }
 
         // Draw nodes
         this.nodes.forEach(node => {
-            let color = node.color;
-            if (this.selectedNode === node) color = '#ff006e';
+            let color = css.getPropertyValue('--accent').trim();
+            if (node.visited) color = css.getPropertyValue('--visited').trim();
+            if (this.selectedNode === node) color = css.getPropertyValue('--selected').trim();
             
             // Draw node shadow for depth
-            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-            this.ctx.beginPath();
-            this.ctx.arc(node.x + 3, node.y + 3, this.nodeRadius + 2, 0, Math.PI * 2);
-            this.ctx.fill();
-            
             // Draw main node circle
             this.ctx.fillStyle = color;
             this.ctx.beginPath();
@@ -549,32 +587,24 @@ class GraphVisualizer {
             this.ctx.fill();
             
             // Add outer glow ring
-            this.ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
-            this.ctx.lineWidth = 2;
+            this.ctx.strokeStyle = css.getPropertyValue('--border').trim();
+            this.ctx.lineWidth = 1.5;
             this.ctx.beginPath();
             this.ctx.arc(node.x, node.y, this.nodeRadius + 6, 0, Math.PI * 2);
             this.ctx.stroke();
 
             // Add selection border
             if (this.selectedNode === node) {
-                this.ctx.strokeStyle = '#ff006e';
-                this.ctx.lineWidth = 4;
+                this.ctx.strokeStyle = css.getPropertyValue('--selected').trim();
+                this.ctx.lineWidth = 3;
                 this.ctx.beginPath();
                 this.ctx.arc(node.x, node.y, this.nodeRadius + 10, 0, Math.PI * 2);
                 this.ctx.stroke();
             }
 
-            if (node.visited) {
-                this.ctx.strokeStyle = '#00ff41';
-                this.ctx.lineWidth = 4;
-                this.ctx.beginPath();
-                this.ctx.arc(node.x, node.y, this.nodeRadius + 8, 0, Math.PI * 2);
-                this.ctx.stroke();
-            }
-
             // Draw node ID
-            this.ctx.fillStyle = '#0a0e27';
-            this.ctx.font = 'bold 18px Arial';
+            this.ctx.fillStyle = css.getPropertyValue('--text').trim();
+            this.ctx.font = '500 15px "JetBrains Mono", monospace';
             this.ctx.textAlign = 'center';
             this.ctx.textBaseline = 'middle';
             this.ctx.fillText(node.id, node.x, node.y);
@@ -582,15 +612,16 @@ class GraphVisualizer {
     }
 
     drawArrow(fromX, fromY, toX, toY) {
-        const headlen = 15;
+        const headlen = 9;
         const angle = Math.atan2(toY - fromY, toX - fromX);
 
         // Calculate arrow position
         const endX = toX - Math.cos(angle) * (this.nodeRadius + 10);
         const endY = toY - Math.sin(angle) * (this.nodeRadius + 10);
 
-        this.ctx.strokeStyle = '#00d4ff';
-        this.ctx.fillStyle = '#00d4ff';
+        const color = getComputedStyle(document.body).getPropertyValue('--muted').trim();
+        this.ctx.strokeStyle = color;
+        this.ctx.fillStyle = color;
         this.ctx.beginPath();
         this.ctx.moveTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
         this.ctx.lineTo(endX, endY);
@@ -602,6 +633,8 @@ class GraphVisualizer {
         this.nodes = [];
         this.edges = [];
         this.selectedNode = null;
+        this.traversalOrder = [];
+        this.traversalOrderDisplay.textContent = '--';
         this.isAddingMode = false;
         this.addNodeBtn.textContent = 'Add Node';
         this.addNodeBtn.classList.add('btn-primary');
@@ -619,6 +652,8 @@ class GraphVisualizer {
         let startNode = this.selectedNode || this.nodes[0];
         
         this.isRunning = true;
+        this.traversalOrder = [];
+        this.traversalOrderDisplay.textContent = '--';
         this.graphStatus.textContent = 'Traversing...';
         this.startBtn.disabled = true;
 
@@ -642,6 +677,7 @@ class GraphVisualizer {
         this.graphStatus.textContent = 'Traversal Complete!';
         this.startBtn.disabled = false;
         this.selectedNode = null;  // Clear selection after traversal
+        this.draw();
     }
 }
 
@@ -673,6 +709,8 @@ class TreeVisualizer {
         this.initEventListeners();
         this.resizeCanvas();
         this.updateAlgorithmDescription();
+        document.fonts.ready.then(() => this.draw());
+        this.generateTree();
     }
 
     initEventListeners() {
@@ -687,11 +725,13 @@ class TreeVisualizer {
     }
 
     resizeCanvas() {
-        const rect = this.canvas.parentElement.getBoundingClientRect();
-        // Use parent dimensions or fallback to canvas style dimensions
-        this.canvas.width = rect.width > 0 ? rect.width : 800;
-        this.canvas.height = rect.height > 0 ? rect.height : 600;
-        if (this.root) this.draw();
+        const rect = this.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.draw();
     }
 
     generateTree() {
@@ -741,27 +781,29 @@ class TreeVisualizer {
     }
 
     draw() {
-        this.ctx.fillStyle = '#1a1f3a';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
+        const css = getComputedStyle(document.body);
+        this.ctx.fillStyle = css.getPropertyValue('--panel').trim();
+        this.ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
 
         if (this.root) {
-            this.calculatePositions(this.root, this.canvas.width / 2, 40, this.canvas.width / 4);
+            this.calculatePositions(this.root, this.canvas.clientWidth / 2, 42, this.canvas.clientWidth / 4, Math.max(55, Math.min(76, (this.canvas.clientHeight - 84) / 5)));
             this.drawNode(this.root);
         }
     }
 
-    calculatePositions(node, x, y, offset) {
+    calculatePositions(node, x, y, offset, levelGap = 70) {
         if (node === null) return;
 
         node.x = x;
         node.y = y;
 
         if (node.left) {
-            this.calculatePositions(node.left, x - offset, y + 80, offset / 2);
+            this.calculatePositions(node.left, x - offset, y + levelGap, offset / 2, levelGap);
         }
 
         if (node.right) {
-            this.calculatePositions(node.right, x + offset, y + 80, offset / 2);
+            this.calculatePositions(node.right, x + offset, y + levelGap, offset / 2, levelGap);
         }
     }
 
@@ -770,8 +812,8 @@ class TreeVisualizer {
 
         // Draw edges to children
         if (node.left) {
-            this.ctx.strokeStyle = '#00d4ff';
-            this.ctx.lineWidth = 2;
+            this.ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--border').trim();
+            this.ctx.lineWidth = 1.5;
             this.ctx.beginPath();
             this.ctx.moveTo(node.x, node.y);
             this.ctx.lineTo(node.left.x, node.left.y);
@@ -780,8 +822,8 @@ class TreeVisualizer {
         }
 
         if (node.right) {
-            this.ctx.strokeStyle = '#00d4ff';
-            this.ctx.lineWidth = 2;
+            this.ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--border').trim();
+            this.ctx.lineWidth = 1.5;
             this.ctx.beginPath();
             this.ctx.moveTo(node.x, node.y);
             this.ctx.lineTo(node.right.x, node.right.y);
@@ -790,15 +832,23 @@ class TreeVisualizer {
         }
 
         // Draw node circle
-        const nodeColor = node.visited ? '#00ff41' : '#00d4ff';
+        const css = getComputedStyle(document.body);
+        const nodeColor = node.current ? css.getPropertyValue('--compare').trim() : node.visited ? css.getPropertyValue('--visited').trim() : css.getPropertyValue('--accent').trim();
         this.ctx.fillStyle = nodeColor;
         this.ctx.beginPath();
         this.ctx.arc(node.x, node.y, this.nodeRadius, 0, Math.PI * 2);
         this.ctx.fill();
+        if (node.current || node.visited) {
+            this.ctx.strokeStyle = node.current ? css.getPropertyValue('--compare').trim() : css.getPropertyValue('--visited').trim();
+            this.ctx.lineWidth = 2;
+            this.ctx.beginPath();
+            this.ctx.arc(node.x, node.y, this.nodeRadius + 4, 0, Math.PI * 2);
+            this.ctx.stroke();
+        }
 
         // Draw node value
-        this.ctx.fillStyle = '#0a0e27';
-        this.ctx.font = 'bold 16px Arial';
+        this.ctx.fillStyle = css.getPropertyValue('--text').trim();
+        this.ctx.font = '700 14px "JetBrains Mono", monospace';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(node.value, node.x, node.y);
@@ -865,11 +915,14 @@ class TreeVisualizer {
 
     async visitNode(node) {
         node.visited = true;
+        node.current = true;
         this.traversalSequence.push(node.value);
         this.draw();
         this.nodesVisited.textContent = this.traversalSequence.length;
         this.sequenceDisplay.textContent = this.traversalSequence.join(' → ');
         await sleep(getDelay(parseInt(this.speedSlider.value)));
+        node.current = false;
+        this.draw();
     }
 
     resetTree() {
@@ -878,8 +931,7 @@ class TreeVisualizer {
         this.sequenceDisplay.textContent = '--';
         this.nodesVisited.textContent = '0';
         this.treeStatus.textContent = 'Ready';
-        this.ctx.fillStyle = '#1a1f3a';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.draw();
     }
 
     updateAlgorithmDescription() {
@@ -929,10 +981,6 @@ Visit order: 30 → 70 → 50<br><br>
 // ============================================
 // INITIALIZE VISUALIZERS
 // ============================================
-
-let sortingVisualizer;
-let graphVisualizer;
-let treeVisualizer;
 
 window.addEventListener('DOMContentLoaded', () => {
     sortingVisualizer = new SortingVisualizer();
